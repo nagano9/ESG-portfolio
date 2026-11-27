@@ -22,6 +22,7 @@ services:
       ACCESS_TOKEN_EXPIRE_MINUTES: ${ACCESS_TOKEN_EXPIRE_MINUTES:-480}
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000}
       SEED_ON_STARTUP: ${SEED_ON_STARTUP:-true}
+      SEED_DEMO_DATA: ${SEED_DEMO_DATA:-true}
       SEED_USER_PASSWORD: ${SEED_USER_PASSWORD:?isi SEED_USER_PASSWORD di .env}
       APPROVAL_REQUIRED: ${APPROVAL_REQUIRED:-true}
       ENVIRONMENT: production   # menolak SECRET_KEY bawaan/pendek dan sandi akun contoh bawaan

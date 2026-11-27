@@ -70,6 +70,7 @@ npm run e2e                          # 6 uji browser; butuh aplikasi berjalan de
 | `ACCESS_TOKEN_EXPIRE_MINUTES` | backend | `480` | Masa berlaku sesi |
 | `CORS_ORIGINS` | backend | `http://localhost:3000` | Asal frontend, pisahkan dengan koma |
 | `SEED_ON_STARTUP` | backend | `true` | Memuat data contoh bila basis data masih kosong |
+| `SEED_DEMO_DATA` | backend | `true` | `false` untuk pemakaian nyata: hanya akun awal dan asumsi scope, tanpa proyek, produksi, dan faktor emisi contoh |
 | `SEED_USER_PASSWORD` | backend | `PlnNR#2026` | Kata sandi akun contoh |
 | `FALLBACK_EMISSION_FACTOR` | backend | `0` | Dipakai hanya bila tabel faktor emisi kosong |
 | `APPROVAL_REQUIRED` | backend | `true` | Maker-checker untuk faktor emisi, asumsi scope, produksi, hapus proyek |

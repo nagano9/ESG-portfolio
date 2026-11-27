@@ -120,12 +120,17 @@ def seed(db: Session) -> None:
     pw = hash_password(get_settings().seed_user_password)
     db.add_all(User(email=e, full_name=n, role=r, hashed_password=pw) for e, n, r in USERS)
     db.add_all(
-        EmissionFactor(grid_system=g, year=y, factor_tco2_per_mwh=f, source=EF_SOURCE, is_verified=False)
-        for g, y, f in EMISSION_FACTORS
-    )
-    db.add_all(
         ScopeAssumption(technology=t, scope1_tco2e_per_gwh=s1, aux_import_pct=aux, scope3_tco2e_per_gwh=s3, note=S3 + ILL)
         for t, s1, aux, s3 in SCOPES
+    )
+    if not get_settings().seed_demo_data:
+        # Pemakaian nyata: hanya akun awal dan asumsi scope. Proyek, produksi, dan faktor emisi
+        # diisi lewat Impor Data > Pengisian Awal; tidak ada angka contoh yang ikut tercampur.
+        db.commit()
+        return
+    db.add_all(
+        EmissionFactor(grid_system=g, year=y, factor_tco2_per_mwh=f, source=EF_SOURCE, is_verified=False)
+        for g, y, f in EMISSION_FACTORS
     )
     jvcs = [JVC(name=n, partner=p, established_year=y, description="Data contoh") for n, p, y in JVCS]
     db.add_all(jvcs)

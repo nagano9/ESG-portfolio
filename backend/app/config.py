@@ -23,6 +23,8 @@ class Settings(BaseSettings):
     access_token_expire_minutes: int = 480
     cors_origins: str = "http://localhost:3000"
     seed_on_startup: bool = True
+    # False = hanya akun awal dan asumsi scope, tanpa proyek/produksi/faktor emisi contoh
+    seed_demo_data: bool = True
     # Kata sandi awal untuk akun contoh hasil seed. Wajib diganti di produksi.
     seed_user_password: str = "PlnNR#2026"
     # Faktor emisi cadangan (tCO2/MWh) bila tidak ada faktor yang cocok di tabel.
