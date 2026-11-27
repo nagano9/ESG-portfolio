@@ -8,7 +8,7 @@ import { ROLE_LABEL } from "@/lib/types";
 import { BrandLogo } from "./ds";
 import { Button, Field, Modal, Notice } from "./ui";
 
-const NAV: { group: string; items: { href: string; label: string; admin?: boolean; editor?: boolean; staff?: boolean }[] }[] = [
+const NAV: { group: string; items: { href: string; label: string; admin?: boolean; editor?: boolean; staff?: boolean; investor?: boolean }[] }[] = [
   { group: "Portofolio", items: [
     { href: "/", label: "Dashboard" },
     { href: "/projects", label: "Proyek" },
@@ -16,7 +16,7 @@ const NAV: { group: string; items: { href: string; label: string; admin?: boolea
     { href: "/production", label: "Produksi" },
     { href: "/performance", label: "Target vs Aktual" },
     { href: "/financials", label: "Finansial Proyek" },
-    { href: "/investor", label: "Investor (JVC)" },
+    { href: "/investor", label: "Investor (JVC)", investor: true },
   ] },
   { group: "ESG", items: [
     { href: "/emissions", label: "Emisi Dihindari" },
@@ -61,7 +61,7 @@ function PasswordModal({ onClose }: { onClose: () => void }) {
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const path = usePathname();
-  const { user, logout, isAdmin, canPortfolio } = useAuth();
+  const { user, logout, isAdmin, canPortfolio, canInvestor } = useAuth();
   const [open, setOpen] = useState(false);
   const [pw, setPw] = useState(false);
   const approvals = useApi<{ pending_for_me: number }>(user.role === "viewer" ? null : "/api/approvals");
@@ -85,7 +85,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <nav className={`${open ? "block" : "hidden"} px-3 pb-6 lg:block`} aria-label="Navigasi utama">
           <div className="hidden px-3 pb-1 pt-3 text-[13px] text-navy-25 lg:block">Green Portfolio</div>
           {NAV.map((g) => {
-            const items = g.items.filter((i) => (!i.admin || isAdmin) && (!i.editor || canPortfolio) && (!i.staff || user.role !== "viewer"));
+            const items = g.items.filter((i) => (!i.admin || isAdmin) && (!i.editor || canPortfolio) && (!i.staff || user.role !== "viewer") && (!i.investor || canInvestor));
             if (!items.length) return null;
             return (
               <div key={g.group} className="mt-5">

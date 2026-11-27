@@ -47,6 +47,22 @@ def register(name: str, label: str, roles: tuple[str, ...]):
     return deco
 
 
+def make_patch(current: dict, proposed: dict) -> dict:
+    """Payload pengajuan: hanya kolom yang berubah (`changes`) dan nilainya saat diajukan (`base`)."""
+    changed = {k: v for k, v in proposed.items() if current.get(k) != v}
+    return {"changes": changed, "base": {k: current.get(k) for k in changed}}
+
+
+def merge_patch(current: dict, payload: dict, label: str) -> dict:
+    """Terapkan patch ke data TERKINI. Kolom lain yang berubah setelah pengajuan dipertahankan;
+    bila kolom yang diajukan sendiri sudah diubah pihak lain, pengajuan ditolak sebagai basi."""
+    cur = jsonable(current)
+    stale = [k for k, v in payload.get("base", {}).items() if cur.get(k) != v]
+    if stale:
+        raise ValueError(f"{label}: {', '.join(stale)} sudah berubah sejak pengajuan dibuat")
+    return {**current, **payload["changes"]}
+
+
 def jsonable(value: Any) -> Any:
     return json.loads(json.dumps(value, default=str))
 

@@ -76,5 +76,9 @@ def require_roles(*roles: str):
     return checker
 
 
+def can_view_investor(user: User) -> bool:
+    return user.role in {r.strip() for r in get_settings().investor_view_roles.split(",")}
+
+
 CurrentUser = Annotated[User, Depends(get_current_user)]
 DB = Annotated[Session, Depends(get_db)]

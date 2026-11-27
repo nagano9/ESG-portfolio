@@ -8,12 +8,18 @@ from .. import audit
 from ..config import get_settings
 from ..models import ChangeRequest, User
 from ..schemas import ReviewIn
-from ..security import DB, CurrentUser
+from typing import Annotated
+
+from fastapi import Depends
+
+from ..security import DB, ROLE_DATA, CurrentUser, require_roles
 from ..services import controlled  # noqa: F401  (mendaftarkan tindakan)
 from ..services import notify
 from ..services.approvals import REGISTRY
 
 router = APIRouter(prefix="/api/approvals", tags=["approvals"])
+# Antrean memuat rincian perubahan data; Viewer tidak membacanya
+Staff = Annotated[User, Depends(require_roles(*ROLE_DATA))]
 
 
 def _can_review(cr: ChangeRequest, user: User) -> bool:
@@ -33,7 +39,7 @@ def _out(cr: ChangeRequest, user: User) -> dict:
 
 
 @router.get("")
-def list_requests(db: DB, user: CurrentUser, status: str = "pending") -> dict:
+def list_requests(db: DB, user: Staff, status: str = "pending") -> dict:
     q = select(ChangeRequest).order_by(ChangeRequest.requested_at.desc()).limit(300)
     if status != "all":
         q = q.where(ChangeRequest.status == status)

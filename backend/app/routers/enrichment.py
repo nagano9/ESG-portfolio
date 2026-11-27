@@ -10,8 +10,9 @@ from sqlalchemy.orm import Session, selectinload
 from .. import audit
 from ..models import JVC, ESGMetric, JVCFinancial, ProductionRecord, Project, ProjectTarget, ReportingPeriod, User
 from ..schemas import ESGMetricIn, JVCFinancialIn, LockIn, TargetIn
-from ..security import DB, ROLE_ADMIN, ROLE_ESG, ROLE_PORTFOLIO, CurrentUser, require_roles
+from ..security import DB, ROLE_ADMIN, ROLE_ESG, ROLE_PORTFOLIO, CurrentUser, can_view_investor, require_roles
 from ..services import emissions as em
+from ..services import reports
 from ..services.periods import assert_open, locked_years
 
 router = APIRouter(prefix="/api", tags=["enrichment"])
@@ -211,7 +212,9 @@ def build_investor(db: Session, year: int | None) -> dict:
 
 
 @router.get("/investor")
-def investor(db: DB, _: CurrentUser, year: int | None = None) -> dict:
+def investor(db: DB, user: CurrentUser, year: int | None = None) -> dict:
+    if not can_view_investor(user):
+        raise HTTPException(403, "Peran Anda tidak memiliki akses ke data investor")
     return build_investor(db, year)
 
 
@@ -318,7 +321,9 @@ def lock_period(year: int, body: LockIn, db: DB, user: Admin) -> dict:
         raise HTTPException(422, "Periode tidak dapat dikunci: faktor emisi belum diverifikasi (" + ", ".join(unverified) + ")")
     totals = em.summarize(rows)
     db.add(ReportingPeriod(year=year, locked_by=user.email, note=body.note,
-                           snapshot={"rows": [r.dict() for r in rows], "totals": totals}))
+                           snapshot={"rows": [r.dict() for r in rows], "totals": totals,
+                                     # seluruh isi laporan dibekukan: kapasitas, daftar proyek, risiko, target, investor, metrik
+                                     "report": reports.freeze(reports.build_data(db, year))}))
     audit.record(db, user, "lock", "reporting_period", year, f"Kunci periode {year}: {totals['avoided_tco2e']} tCO2e dihindari")
     db.commit()
     return {"year": year, "locked": True, "totals": totals}
@@ -367,7 +372,7 @@ def alerts(db: DB, user: CurrentUser) -> dict:
             add("act" if s["slip_days"] > 180 else "watch", "Jadwal", f"COD {s['project_name']} mundur {s['slip_days']} hari",
                 f"Rencana awal {s['cod_baseline_date']:%d-%m-%Y}, terkini {s['cod_date']:%d-%m-%Y}", "/performance")
     inv = build_investor(db, None)
-    for r in inv["rows"]:
+    for r in inv["rows"] if can_view_investor(user) else []:
         if r["dscr_flag"] in ("act", "watch"):
             add(r["dscr_flag"], "Kovenan", f"DSCR {r['jvc_name']} {'di bawah kovenan' if r['dscr_flag'] == 'act' else 'mendekati kovenan'}",
                 f"{_n(r['dscr_actual'], 2)}x terhadap minimum {_n(r['dscr_covenant_min'], 2)}x ({inv['selected_year']})", "/investor")

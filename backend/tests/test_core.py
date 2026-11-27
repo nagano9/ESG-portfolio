@@ -126,12 +126,15 @@ def test_factor_change_flows_into_emissions_and_audit(client):
 
 def test_import_production_dry_run_and_errors(client):
     pm = auth(client, "pm@plnnr.example")
-    csv = "project_name;period_year;period_month;gwh\nPLTS Terapung Cirata;2026;11;20,5\nTidak Ada;2026;11;1\n"
+    csv = "project_name;period_year;period_month;gwh;sumber_dokumen\nPLTS Terapung Cirata;2026;11;20,5;Laporan Nov.pdf\nTidak Ada;2026;11;1;x\n"
     r = client.post("/api/imports/production?dry_run=false", headers=pm, files={"file": ("p.csv", csv, "text/csv")})
     body = r.json()
     assert r.status_code == 200 and body["committed"] is False and body["errors"][0]["row"] == 3
     assert not client.get("/api/production?year=2026", headers=pm).json()[0]["period_month"] == 11
-    ok = "project_name,period_year,period_month,gwh\nPLTS Terapung Cirata,2026,11,20.5\n"
+    nosrc = "project_name,period_year,period_month,gwh\nPLTS Terapung Cirata,2026,11,20.5\n"
+    r = client.post("/api/imports/production?dry_run=false", headers=pm, files={"file": ("p.csv", nosrc, "text/csv")}).json()
+    assert r["committed"] is False and "Sumber dokumen wajib" in r["errors"][0]["message"]
+    ok = "project_name,period_year,period_month,gwh,sumber_dokumen\nPLTS Terapung Cirata,2026,11,20.5,Laporan Nov 2026.pdf\n"
     r = client.post("/api/imports/production?dry_run=false", headers=pm, files={"file": ("p.csv", ok, "text/csv")})
     assert r.json()["committed"] is True and r.json()["created"] == 1
 
@@ -166,7 +169,7 @@ def test_workbook_initial_load(client):
     good = {
         "JVC": [["PT Uji Workbook", "Mitra Uji", 2025, ""]],
         "Proyek": [["PLTS Workbook", "PT Uji Workbook", "Bali", "", -8.4, 115.2, "Solar PV", 20, "Operation", "2025-01-01", "2024-10-01", 6.1, "", 51, "Jamali", "B", "Profil proyek.pdf hlm 2"]],
-        "Produksi": [["PLTS Workbook", 2025, 3, "2,9", 98.5, "Laporan Mar 2025.pdf"], ["PLTS Workbook", 2025, 4, 3.0]],
+        "Produksi": [["PLTS Workbook", 2025, 3, "2,9", 98.5, "Laporan Mar 2025.pdf"], ["PLTS Workbook", 2025, 4, 3.0, "", "Laporan Apr 2025.pdf"]],
         "TataKelola": [[2023, 4, 1, 4, 2, 90, 100, 1, 1, 0, 0, "Laporan tahunan 2023"]],
         "Finansial": [["PLTS Workbook", 21.5, 0.4, 9.5, 12.0, 6.0, "estimasi", "2026-06-30", ""]],
         "FaktorEmisi": [["Jamali", 2023, 0.8, "Dokumen uji, halaman 1", "ya"]],
@@ -228,7 +231,7 @@ def test_enrichment_rbac_and_validation(client):
     metric = {"project_id": pid, "year": 2026, "workforce_total": 10, "workforce_local": 12}
     assert client.put("/api/esg-metrics", json=metric, headers=pm).status_code == 403
     assert client.put("/api/esg-metrics", json=metric, headers=esg).status_code == 422
-    inv = client.get("/api/investor?year=2025", headers=viewer).json()
+    inv = client.get("/api/investor?year=2025", headers=pm).json()
     assert inv["summary"]["covenant_breaches"] >= 1  # PT Nusantara Hidro Sumatera: DSCR 1,12 < 1,15
     dash = client.get("/api/dashboard?year=2026", headers=viewer).json()["kpis"]
     assert dash["months_reported"] < 12 and dash["yoy_like_for_like_pct"] is not None
@@ -264,6 +267,17 @@ def test_period_lock_freezes_reported_numbers(client):
     csv = "project_name,period_year,period_month,gwh\nPLTS Terapung Cirata,2025,1,1\n"
     r = client.post("/api/imports/production?dry_run=false", headers=pm, files={"file": ("p.csv", csv, "text/csv")}).json()
     assert r["committed"] is False and "dikunci" in r["errors"][0]["message"]
+
+    # seluruh isi laporan beku: mengarsipkan proyek mengubah kapasitas terkini, bukan laporan 2025
+    kpi = lambda y: client.get(f"/api/reports/esg-summary?year={y}", headers=pm).json()["kpis"][0]["value"]  # noqa: E731
+    cap_2025, cap_2026 = kpi(2025), kpi(2026)
+    sangir = next(p for p in client.get("/api/projects", headers=pm).json() if p["name"] == "PLTM Batang Sangir")
+    assert client.put(f"/api/projects/{sangir['id']}", json={**sangir, "status": "Archived"}, headers=pm).status_code == 200
+    assert kpi(2025) == cap_2025 and kpi(2026) == cap_2026 - sangir["capacity_mw"]
+    assert client.get("/api/reports/esg-summary?year=2025", headers=pm).json()["locked"] is True
+    assert client.get("/api/reports/esg.pdf?year=2025", headers=pm).content[:4] == b"%PDF"
+    assert client.get("/api/reports/esg.xlsx?year=2025", headers=pm).content[:2] == b"PK"
+    assert client.put(f"/api/projects/{sangir['id']}", json=sangir, headers=pm).status_code == 200
 
     assert client.post("/api/periods/2025/unlock", json={"note": "x"}, headers=admin).status_code == 422
     assert client.post("/api/periods/2025/unlock", json={"note": "Koreksi faktor emisi resmi"}, headers=admin).status_code == 200

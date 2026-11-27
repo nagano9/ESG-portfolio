@@ -5,7 +5,7 @@ from fastapi.responses import Response
 
 from .. import audit
 from ..models import User
-from ..security import DB, ROLE_ADMIN, ROLE_PORTFOLIO, CurrentUser, require_roles
+from ..security import DB, ROLE_ADMIN, ROLE_PORTFOLIO, CurrentUser, can_view_investor, require_roles
 from ..config import get_settings
 from ..services import approvals, importer, reports, workbook
 
@@ -40,7 +40,7 @@ def esg_pdf(db: DB, user: CurrentUser, year: int | None = None) -> Response:
 
 @router.get("/reports/esg.xlsx")
 def esg_xlsx(db: DB, user: CurrentUser, year: int | None = None) -> Response:
-    data = reports.build_xlsx(db, year)
+    data = reports.build_xlsx(db, year, include_investor=can_view_investor(user))
     audit.record(db, user, "export", "report", "xlsx", f"Ringkasan ESG Excel {year or 'tahun terakhir'}")
     db.commit()
     return Response(data, media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",

@@ -173,8 +173,9 @@ def update_project(project_id: int, body: ProjectUpdate, db: DB, user: Editor):
     p = db.get(Project, project_id)
     if p is None:
         raise HTTPException(404, "Proyek tidak ditemukan")
-    payload = {"id": project_id, "data": body.model_dump(mode="json")}
-    if any(getattr(p, f) != getattr(body, f) for f in SENSITIVE_PROJECT_FIELDS):
+    current = approvals.jsonable({f: getattr(p, f) for f in PROJECT_FIELDS})
+    payload = {"id": project_id, **approvals.make_patch(current, body.model_dump(mode="json"))}
+    if any(f in payload["changes"] for f in SENSITIVE_PROJECT_FIELDS):
         # sistem grid, porsi ekuitas, kapasitas: wajib maker-checker
         result, pending = approvals.execute(db, user, "project.update", payload)
         if pending:

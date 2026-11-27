@@ -30,9 +30,27 @@ def idn(value: float | None, digits: int = 0) -> str:
     return s.replace(",", "§").replace(".", ",").replace("§", ".")
 
 
+def freeze(data: dict) -> dict:
+    """Isi laporan dalam bentuk yang dapat disimpan di snapshot periode."""
+    from .approvals import jsonable
+
+    return jsonable({**data, "rows": [r.dict() for r in data["rows"]], "kpis": [list(k) for k in data["kpis"]]})
+
+
 def build_data(db: Session, year: int | None) -> dict:
+    from ..models import ReportingPeriod
+
     dash = build_dashboard(db, year)
     sel = dash["selected_year"]
+    period = db.query(ReportingPeriod).filter(ReportingPeriod.year == sel).first() if sel else None
+    if period is not None and "report" in (period.snapshot or {}):
+        # Periode terkunci: laporan dibangun dari snapshot, bukan dari data terkini
+        frozen = dict(period.snapshot["report"])
+        frozen["rows"] = [em.EmissionRow(**r) for r in frozen["rows"]]
+        frozen["kpis"] = [tuple(k) for k in frozen["kpis"]]
+        frozen["dash"] = {**frozen["dash"], "years": dash["years"]}  # pilihan tahun tetap mengikuti data terkini
+        frozen["locked"] = True
+        return frozen
     rows = em.compute_rows(db, sel) if sel else []
     totals = em.summarize(rows)
     k = dash["kpis"]
@@ -142,7 +160,7 @@ def build_pdf(db: Session, year: int | None) -> bytes:
     return buf.getvalue()
 
 
-def build_xlsx(db: Session, year: int | None) -> bytes:
+def build_xlsx(db: Session, year: int | None, include_investor: bool = True) -> bytes:
     d = build_data(db, year)
     wb = Workbook()
     head_font = Font(bold=True, color="FFFFFF")
@@ -188,7 +206,7 @@ def build_xlsx(db: Session, year: int | None) -> bytes:
               [[r["project_name"], r["months_reported"], r["actual_gwh"], r["target_basis"] or "", r["target_gwh"], r["prorata_target_gwh"],
                 round(r["achievement"] * 100, 1) if r["achievement"] is not None else None, r["p50_gwh"], r["p90_gwh"], "Ya" if r["below_p90"] else ""] for r in d["perf"]["rows"]],
               [34, 14, 14, 14, 20, 20, 14, 12, 12, 14])
-    if d["inv"]["selected_year"] == d["year"]:
+    if include_investor and d["inv"]["selected_year"] == d["year"]:
         sheet(wb.create_sheet(), "Investor JVC",
               ["JVC", "Ekuitas disetor (USD juta)", "Komitmen belum disetor", "Dividen diterima", "Dividen kumulatif", "Cash yield (%)", "DPI (x)", "Utang JVC", "DSCR aktual", "DSCR kovenan", "Headroom"],
               [[r["jvc_name"], r["equity_paid_usd_million"], r["equity_unpaid_commitment_usd_million"], r["dividends_received_usd_million"], r["cumulative_dividends_usd_million"],

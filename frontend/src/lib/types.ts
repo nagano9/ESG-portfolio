@@ -12,7 +12,7 @@ export const TECH_LABEL: Record<string, string> = {
   "Solar PV": "PLTS", "Floating Solar": "PLTS Terapung", Hydro: "PLTA", "Mini Hydro": "PLTM", Wind: "PLTB", Geothermal: "PLTP", Biomass: "PLTBm",
 };
 
-export interface User { id: number; email: string; full_name: string; role: Role; is_active: boolean }
+export interface User { id: number; email: string; full_name: string; role: Role; is_active: boolean; can_view_investor?: boolean }
 export interface JVC { id: number; name: string; partner: string; established_year: number | null; description: string; project_count: number; total_capacity_mw: number }
 export interface Project {
   id: number; name: string; jvc_id: number; jvc_name: string; province: string; regency: string;

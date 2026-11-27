@@ -1,7 +1,7 @@
 from collections import defaultdict
 from typing import Annotated
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import Response
 from sqlalchemy import select
 
@@ -28,13 +28,17 @@ def list_factors(db: DB, _: CurrentUser) -> list[EmissionFactor]:
 
 @router.post("/emission-factors", response_model=EmissionFactorOut, status_code=201)
 def create_factor(body: EmissionFactorIn, db: DB, user: EsgEditor):
-    result, pending = approvals.execute(db, user, "emission_factor.save", {"data": body.model_dump()})
+    result, pending = approvals.execute(db, user, "emission_factor.save", {"changes": body.model_dump(), "base": {}})
     return pending or result
 
 
 @router.put("/emission-factors/{factor_id}", response_model=EmissionFactorOut)
 def update_factor(factor_id: int, body: EmissionFactorIn, db: DB, user: EsgEditor):
-    result, pending = approvals.execute(db, user, "emission_factor.save", {"id": factor_id, "data": body.model_dump()})
+    f = db.get(EmissionFactor, factor_id)
+    if f is None:
+        raise HTTPException(404, "Faktor emisi tidak ditemukan")
+    patch = approvals.make_patch({k: getattr(f, k) for k in EmissionFactorIn.model_fields}, body.model_dump())
+    result, pending = approvals.execute(db, user, "emission_factor.save", {"id": factor_id, **patch})
     return pending or result
 
 
@@ -51,7 +55,11 @@ def list_scopes(db: DB, _: CurrentUser) -> list[ScopeAssumption]:
 
 @router.put("/scope-assumptions/{scope_id}", response_model=ScopeAssumptionOut)
 def update_scope(scope_id: int, body: ScopeAssumptionIn, db: DB, user: EsgEditor):
-    result, pending = approvals.execute(db, user, "scope_assumption.update", {"id": scope_id, "data": body.model_dump()})
+    s = db.get(ScopeAssumption, scope_id)
+    if s is None:
+        raise HTTPException(404, "Asumsi tidak ditemukan")
+    patch = approvals.make_patch({k: getattr(s, k) for k in ScopeAssumptionIn.model_fields}, body.model_dump())
+    result, pending = approvals.execute(db, user, "scope_assumption.update", {"id": scope_id, **patch})
     return pending or result
 
 

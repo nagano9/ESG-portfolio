@@ -13,7 +13,7 @@ type Kind = "workbook" | "projects" | "production";
 const INFO: Record<Kind, { title: string; required: string; optional: string; note: string }> = {
   workbook: { title: "Pengisian Awal", required: "Sheet JVC, Proyek, Produksi, Finansial, FaktorEmisi, Risiko (yang kosong dilewati)", optional: "Kolom sumber_dokumen di setiap sheet: jejak bukti, tidak diimpor", note: "Satu workbook untuk seluruh modul, diproses berurutan sehingga proyek baru langsung bisa dirujuk sheet lain. Data yang sudah ada diperbarui, bukan digandakan. Khusus Admin." },
   projects: { title: "Proyek", required: "name, jvc_name, province, technology, capacity_mw, status", optional: "regency, latitude, longitude, cod_date, ppa_tariff_usd_cent_kwh, equity_share_pct, grid_system", note: "Proyek dicocokkan berdasarkan nama: nama yang sudah ada diperbarui, nama baru ditambahkan. JVC yang belum ada dibuat otomatis." },
-  production: { title: "Produksi", required: "project_name, period_year, gwh", optional: "period_month (1-12; kosong atau 0 = catatan tahunan)", note: "Periode yang sudah ada diperbarui. Capacity factor dihitung otomatis dan baris dengan capacity factor di atas 100% ditolak." },
+  production: { title: "Produksi", required: "project_name, period_year, gwh, sumber_dokumen", optional: "period_month (1-12; kosong atau 0 = catatan tahunan), availability_pct", note: "Periode yang sudah ada diperbarui. Capacity factor dihitung otomatis dan baris dengan capacity factor di atas 100% ditolak." },
 };
 
 export default function ImportPage() {

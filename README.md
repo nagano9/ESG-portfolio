@@ -26,7 +26,8 @@ dimuat bila basis data masih kosong (`SEED_ON_STARTUP=true`).
 
 ### Akun contoh
 
-Kata sandi seluruh akun contoh = nilai `SEED_USER_PASSWORD` (bawaan `PlnNR#2026`).
+Kata sandi seluruh akun contoh = nilai `SEED_USER_PASSWORD` yang Anda isi di `.env`. Compose berjalan
+dalam mode produksi dan menolak nilai contoh; saat menjalankan lokal tanpa Docker, bawaannya `PlnNR#2026`.
 
 | Email | Peran | Hak |
 | --- | --- | --- |
@@ -49,7 +50,7 @@ python -m venv .venv && .venv/bin/pip install -r requirements.txt
 cp .env.example .env
 .venv/bin/alembic upgrade head      # membuat/memperbarui skema
 .venv/bin/uvicorn app.main:app --reload --port 8000
-.venv/bin/python -m pytest          # 27 uji; memakai SQLite in-memory, tidak menyentuh PostgreSQL
+.venv/bin/python -m pytest          # 30 uji; memakai SQLite in-memory, tidak menyentuh PostgreSQL
 
 # 3. Frontend
 cd frontend
@@ -74,7 +75,8 @@ npm run e2e                          # 6 uji browser; butuh aplikasi berjalan de
 | `APPROVAL_REQUIRED` | backend | `true` | Maker-checker untuk faktor emisi, asumsi scope, produksi, hapus proyek |
 | `AUTO_CREATE_SCHEMA` | backend | `false` | `true` hanya untuk uji/dev cepat tanpa Alembic |
 | `LOGIN_MAX_FAILURES` / `LOGIN_LOCKOUT_MINUTES` | backend | `5` / `15` | Pembatasan percobaan login per email dan alamat klien |
-| `ENVIRONMENT` | backend | `development` | `production` (diset Compose): menolak `SECRET_KEY` bawaan atau < 32 karakter |
+| `ENVIRONMENT` | backend | `development` | `production` (diset Compose): menolak `SECRET_KEY` bawaan atau < 32 karakter, dan sandi akun contoh bawaan |
+| `INVESTOR_VIEW_ROLES` | backend | `admin,portfolio_manager` | Peran yang boleh melihat data investor |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM`, `APP_URL` | backend | kosong | Email pengajuan dan hasil persetujuan; kosongkan `SMTP_HOST` untuk mematikan |
 | `NEXT_PUBLIC_API_URL` | frontend | `http://localhost:8000` | URL API dari sisi browser; ditanam saat build |
 | `POSTGRES_USER/PASSWORD/DB` | compose | – | Kredensial kontainer PostgreSQL |
@@ -191,6 +193,12 @@ data, sehingga selalu mengikuti faktor emisi dan data produksi terkini. Uji
 - **Skema dikelola Alembic** (`backend/migrations`). Setelah mengubah `models.py`:
   `alembic revision --autogenerate -m "..."` lalu `alembic upgrade head`. Basis data dari versi
   sebelum Alembic harus dibuat ulang sekali (`docker compose down -v`).
+- **Pengajuan hanya memuat kolom yang diubah.** Perubahan lain yang dibuat setelah pengajuan tetap
+  bertahan; bila kolom yang diajukan sendiri sudah berubah, pengajuan ditolak sebagai basi.
+- **Laporan periode terkunci dibangun dari snapshot**: kapasitas, daftar proyek, risiko, target,
+  investor, dan metrik ikut beku. Dashboard tetap menampilkan keadaan terkini.
+- **Sumber dokumen wajib untuk setiap catatan produksi**, lewat form, API, maupun impor.
+- **Viewer tidak membaca antrean persetujuan maupun data investor** (lihat `INVESTOR_VIEW_ROLES`).
 - **Maker-checker tidak mencakup semua data.** Data proyek lain (nama, lokasi, status, COD, tarif),
   target, finansial, data investor, metrik, dan risiko langsung berlaku (tercatat di audit log, dibekukan saat periode dikunci). Pengisian awal
   lewat workbook oleh Admin juga langsung berlaku. Tim satu orang dapat mematikannya dengan

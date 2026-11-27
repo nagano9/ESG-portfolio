@@ -24,7 +24,8 @@ services:
       SEED_ON_STARTUP: ${SEED_ON_STARTUP:-true}
       SEED_USER_PASSWORD: ${SEED_USER_PASSWORD:?isi SEED_USER_PASSWORD di .env}
       APPROVAL_REQUIRED: ${APPROVAL_REQUIRED:-true}
-      ENVIRONMENT: production   # menolak berjalan dengan SECRET_KEY bawaan atau pendek
+      ENVIRONMENT: production   # menolak SECRET_KEY bawaan/pendek dan sandi akun contoh bawaan
+      INVESTOR_VIEW_ROLES: ${INVESTOR_VIEW_ROLES:-admin,portfolio_manager}
       SMTP_HOST: ${SMTP_HOST:-}
       SMTP_PORT: ${SMTP_PORT:-587}
       SMTP_USER: ${SMTP_USER:-}

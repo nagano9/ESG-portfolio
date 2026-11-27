@@ -14,7 +14,7 @@ from sqlalchemy import func
 from ..models import JVC, EmissionFactor, ProductionRecord, Project, ScopeAssumption, User
 from ..schemas import EmissionFactorIn, ProductionIn, ProjectBase, ScopeAssumptionIn
 from ..security import ROLE_ESG, ROLE_PORTFOLIO
-from .approvals import Outcome, register
+from .approvals import Outcome, merge_patch, register
 from .emissions import capacity_factor, period_hours
 from .periods import assert_open, locked_years
 
@@ -26,18 +26,20 @@ def _period(year: int, month: int) -> str:
 # --- Faktor emisi dan asumsi scope ------------------------------------------
 @register("emission_factor.save", "Faktor emisi grid", ROLE_ESG)
 def factor_save(db: Session, user: User, p: dict) -> Outcome:
-    body, fid = EmissionFactorIn(**p["data"]), p.get("id")
+    fid = p.get("id")
+    f = db.get(EmissionFactor, fid) if fid else None
+    if fid and f is None:
+        raise ValueError("Faktor emisi tidak ditemukan")
+    current = {k: getattr(f, k) for k in EmissionFactorIn.model_fields} if f else {}
+    body = EmissionFactorIn(**(merge_patch(current, p, "Faktor emisi") if f else p["changes"]))
     dup = select(EmissionFactor).where(EmissionFactor.grid_system == body.grid_system, EmissionFactor.year == body.year)
     if fid:
         dup = dup.where(EmissionFactor.id != fid)
     if db.scalar(dup):
         raise ValueError("Faktor emisi untuk sistem dan tahun tersebut sudah ada")
     label = f"{body.grid_system} {body.year}"
-    if fid:
-        f = db.get(EmissionFactor, fid)
-        if f is None:
-            raise ValueError("Faktor emisi tidak ditemukan")
-        changes = audit.diff({k: getattr(f, k) for k in EmissionFactorIn.model_fields}, body.model_dump())
+    if f:
+        changes = audit.diff(current, body.model_dump())
         for k, v in body.model_dump().items():
             setattr(f, k, v)
         audit.record(db, user, "update", "emission_factor", f.id, label, changes)
@@ -63,10 +65,12 @@ def factor_delete(db: Session, user: User, p: dict) -> Outcome:
 
 @register("scope_assumption.update", "Asumsi emisi proyek", ROLE_ESG)
 def scope_update(db: Session, user: User, p: dict) -> Outcome:
-    s, body = db.get(ScopeAssumption, p["id"]), ScopeAssumptionIn(**p["data"])
+    s = db.get(ScopeAssumption, p["id"])
     if s is None:
         raise ValueError("Asumsi tidak ditemukan")
-    changes = audit.diff({k: getattr(s, k) for k in ScopeAssumptionIn.model_fields}, body.model_dump())
+    current = {k: getattr(s, k) for k in ScopeAssumptionIn.model_fields}
+    body = ScopeAssumptionIn(**merge_patch(current, p, "Asumsi scope"))
+    changes = audit.diff(current, body.model_dump())
     for k, v in body.model_dump().items():
         setattr(s, k, v)
     audit.record(db, user, "update", "scope_assumption", s.id, s.technology, changes)
@@ -104,6 +108,8 @@ def upsert_record(db: Session, project: Project, year: int, month: int, gwh: flo
         if k == "availability_pct" and v is not None and not 0 <= v <= 100:
             raise ValueError("availability_pct harus antara 0 dan 100")
         setattr(rec, k, v if v is not None or k != "source_ref" else "")
+    if not (rec.source_ref or "").strip():
+        raise ValueError("Sumber dokumen wajib diisi untuk setiap catatan produksi (kolom sumber_dokumen / source_ref)")
     return rec, created
 
 
@@ -195,12 +201,12 @@ def validate_project(db: Session, body: ProjectBase, project_id: int | None = No
 
 @register("project.update", "Ubah data proyek yang memengaruhi angka terlapor", ROLE_PORTFOLIO)
 def project_update(db: Session, user: User, p: dict) -> Outcome:
-    body = ProjectBase(**p["data"])
     project = db.get(Project, p["id"])
     if project is None:
         raise ValueError("Proyek tidak ditemukan")
-    validate_project(db, body, project.id)
     before = {f: getattr(project, f) for f in PROJECT_FIELDS}
+    body = ProjectBase(**merge_patch(before, p, project.name))
+    validate_project(db, body, project.id)
     for k, v in body.model_dump().items():
         setattr(project, k, v)
     if before["capacity_mw"] != body.capacity_mw:  # capacity factor mengikuti kapasitas baru, kecuali tahun terkunci

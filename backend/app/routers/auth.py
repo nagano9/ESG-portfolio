@@ -13,6 +13,7 @@ from ..security import (
     DB,
     ROLE_ADMIN,
     CurrentUser,
+    can_view_investor,
     create_access_token,
     hash_password,
     require_roles,
@@ -53,8 +54,10 @@ def login(request: Request, form: Annotated[OAuth2PasswordRequestForm, Depends()
 
 
 @router.get("/auth/me", response_model=UserOut)
-def me(user: CurrentUser) -> User:
-    return user
+def me(user: CurrentUser) -> UserOut:
+    out = UserOut.model_validate(user)
+    out.can_view_investor = can_view_investor(user)
+    return out
 
 
 @router.post("/auth/change-password", response_model=Token)

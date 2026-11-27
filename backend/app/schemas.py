@@ -34,6 +34,7 @@ class UserOut(ORM):
     full_name: str
     role: Role
     is_active: bool
+    can_view_investor: bool = False
 
 
 class UserCreate(BaseModel):

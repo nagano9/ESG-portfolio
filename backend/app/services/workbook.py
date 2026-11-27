@@ -200,7 +200,7 @@ def build_template() -> bytes:
     }
     for name, desc, cols in SHEETS:
         ws = wb.create_sheet(name)
-        for i, (key, required, help_text, _) in enumerate([*cols, (SOURCE_COL, False, "Nama berkas, tautan, atau halaman asal data. Tersimpan sebagai jejak bukti.", "")], start=1):
+        for i, (key, required, help_text, _) in enumerate([*cols, (SOURCE_COL, name == "Produksi", "Nama berkas, tautan, atau halaman asal data. Tersimpan sebagai jejak bukti; wajib untuk data produksi.", "")], start=1):
             c = ws.cell(1, i, key)
             c.font = Font(bold=True, color="FFFFFF")
             c.fill = PatternFill("solid", fgColor=navy if required else muted)

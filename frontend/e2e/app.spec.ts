@@ -18,7 +18,7 @@ test("dashboard menampilkan KPI, peringatan, dan tidak ada galat halaman", async
   await login(page, "viewer");
   await expect(page.getByText("Kapasitas beroperasi")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Perlu Perhatian" })).toBeVisible();
-  for (const path of ["/projects", "/production", "/performance", "/investor", "/emissions", "/emissions/methodology", "/esg-metrics", "/risk", "/reports"]) {
+  for (const path of ["/projects", "/production", "/performance", "/emissions", "/emissions/methodology", "/esg-metrics", "/risk", "/reports"]) {
     await page.goto(path);
     await expect(page.locator("h1")).toBeVisible();
     await page.waitForLoadState("networkidle");
@@ -34,6 +34,9 @@ test("viewer tidak melihat aksi tulis maupun menu data", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Tambah Proyek" })).toHaveCount(0);
   await expect(page.locator("nav").getByText("Impor Data")).toHaveCount(0);
   await expect(page.locator("nav").getByText("Persetujuan")).toHaveCount(0);
+  await expect(page.locator("nav").getByText("Investor (JVC)")).toHaveCount(0);
+  await page.goto("/investor");
+  await expect(page.getByText("tidak memiliki akses ke data investor")).toBeVisible();
   await page.goto("/admin");
   await expect(page.getByText("hanya tersedia untuk peran Admin")).toBeVisible();
 });

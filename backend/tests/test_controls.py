@@ -72,14 +72,15 @@ def test_maker_checker_production_and_project_delete(client, approval):
     # validasi tetap langsung: pengaju tahu saat itu juga bila datanya salah
     bad = {"project_id": cirata["id"], "period_year": 2026, "period_month": 12, "gwh": 9999}
     assert client.post("/api/production", json=bad, headers=pm).status_code == 422
-    good = {**bad, "gwh": 21.0}
+    assert client.post("/api/production", json={**bad, "gwh": 21.0}, headers=pm).status_code == 422  # tanpa sumber dokumen
+    good = {**bad, "gwh": 21.0, "source_ref": "Laporan operasi Des 2026.pdf"}
     r = client.post("/api/production", json=good, headers=pm)
     assert r.status_code == 202
     assert not any(x["period_month"] == 12 for x in client.get(f"/api/production?project_id={cirata['id']}&year=2026", headers=pm).json())
     # pengaju membatalkan sendiri
     assert client.post(f"/api/approvals/{r.json()['request_id']}/cancel", headers=pm).status_code == 200
 
-    csv = "project_name,period_year,period_month,gwh\nPLTS Terapung Cirata,2026,12,20.5\n"
+    csv = "project_name,period_year,period_month,gwh,sumber_dokumen\nPLTS Terapung Cirata,2026,12,20.5,Laporan Des 2026.pdf\n"
     r = client.post("/api/imports/production?dry_run=false", headers=pm, files={"file": ("p.csv", csv, "text/csv")}).json()
     assert r["pending"] is True and r["committed"] is False
     assert client.post(f"/api/approvals/{r['request_id']}/approve", json={}, headers=admin).status_code == 200
@@ -123,7 +124,7 @@ def test_seasonal_prorata_and_monthly_targets(client):
 
 
 def test_alerts(client):
-    a = client.get("/api/alerts", headers=login(client, "viewer")).json()
+    a = client.get("/api/alerts", headers=login(client, "pm")).json()
     cats = {x["category"] for x in a["alerts"]}
     assert {"Kovenan", "Jadwal", "Risiko iklim"} <= cats
     assert a["alerts"][0]["severity"] == "act" and a["act"] + a["watch"] == len(a["alerts"])
@@ -277,4 +278,53 @@ def test_production_refuses_default_secret():
     Settings(environment="development").assert_safe()
     with pytest.raises(RuntimeError):
         Settings(environment="production", secret_key="ganti-dengan-secret-acak-minimal-32-karakter").assert_safe()
-    Settings(environment="production", secret_key="k" * 40).assert_safe()
+    Settings(environment="production", secret_key="k" * 40, seed_user_password="SandiLain#9").assert_safe()
+
+
+def test_read_access_limits(client):
+    viewer, esg, pm = login(client, "viewer"), login(client, "esg"), login(client, "pm")
+    assert client.get("/api/approvals", headers=viewer).status_code == 403
+    assert client.get("/api/investor", headers=viewer).status_code == 403
+    assert client.get("/api/investor", headers=esg).status_code == 403
+    assert client.get("/api/investor", headers=pm).status_code == 200
+    assert client.get("/api/auth/me", headers=viewer).json()["can_view_investor"] is False
+    assert client.get("/api/auth/me", headers=pm).json()["can_view_investor"] is True
+    assert not any(a["category"] == "Kovenan" for a in client.get("/api/alerts", headers=viewer).json()["alerts"])
+    import io
+
+    from openpyxl import load_workbook
+
+    sheets = lambda h: load_workbook(io.BytesIO(client.get("/api/reports/esg.xlsx?year=2025", headers=h).content)).sheetnames  # noqa: E731
+    assert "Investor JVC" in sheets(pm) and "Investor JVC" not in sheets(viewer)
+
+
+def test_approval_does_not_overwrite_later_edits(client, approval):
+    pm, admin = login(client, "pm"), login(client, "admin")
+    p = next(x for x in client.get("/api/projects", headers=pm).json() if x["name"] == "PLTS IKN Nusantara")
+    r = client.put(f"/api/projects/{p['id']}", headers=pm, json={**p, "equity_share_pct": 60})
+    assert r.status_code == 202
+    item = next(i for i in pending(client, admin) if i["id"] == r.json()["request_id"])
+    assert set(item["changes"]) == {"equity_share_pct"}  # hanya kolom yang diubah
+    # perubahan lain dibuat setelah pengajuan, lalu pengajuan disetujui: keduanya harus bertahan
+    assert client.put(f"/api/projects/{p['id']}", headers=pm, json={**p, "regency": "Diubah Setelah Pengajuan"}).status_code == 200
+    assert client.post(f"/api/approvals/{item['id']}/approve", json={}, headers=admin).status_code == 200
+    after = client.get(f"/api/projects/{p['id']}", headers=pm).json()
+    assert after["equity_share_pct"] == 60 and after["regency"] == "Diubah Setelah Pengajuan"
+
+    # dua pengajuan atas kolom yang sama: yang kedua menjadi basi setelah yang pertama disetujui
+    r1 = client.put(f"/api/projects/{p['id']}", headers=pm, json={**after, "equity_share_pct": 51})
+    r2 = client.put(f"/api/projects/{p['id']}", headers=pm, json={**after, "equity_share_pct": 55})
+    assert client.post(f"/api/approvals/{r1.json()['request_id']}/approve", json={}, headers=admin).status_code == 200
+    stale = client.post(f"/api/approvals/{r2.json()['request_id']}/approve", json={}, headers=admin)
+    assert stale.status_code == 409 and "sudah berubah sejak pengajuan" in stale.json()["detail"]
+    client.post(f"/api/approvals/{r2.json()['request_id']}/reject", json={"note": "basi"}, headers=admin)
+    monkey = client.put(f"/api/projects/{p['id']}", headers=pm, json={**p, "equity_share_pct": 51})  # kembalikan kabupaten (langsung)
+    assert monkey.status_code == 200 and monkey.json()["regency"] == p["regency"]
+
+
+def test_production_refuses_example_seed_password():
+    from app.config import Settings
+
+    with pytest.raises(RuntimeError):
+        Settings(environment="production", secret_key="k" * 40, seed_on_startup=True, seed_user_password="PlnNR#2026").assert_safe()
+    Settings(environment="production", secret_key="k" * 40, seed_on_startup=False).assert_safe()

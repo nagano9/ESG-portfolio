@@ -142,6 +142,7 @@ project_name | period_year | period_month | gwh | availability_pct | sumber_doku
 - availability_pct: availability aktual bulan itu dalam persen, hanya bila tertulis di laporan
   operasi. Jangan menghitungnya sendiri.
 - Jangan mengisi bulan yang laporannya tidak Anda temukan.
+- sumber_dokumen WAJIB pada sheet ini: baris produksi tanpa sumber ditolak aplikasi.
 ```
 
 ## Prompt 5 — Sheet `Finansial`

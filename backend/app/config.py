@@ -32,6 +32,9 @@ class Settings(BaseSettings):
     approval_required: bool = True
     # Skema dikelola Alembic. True hanya untuk uji/dev cepat (create_all tanpa migrasi).
     auto_create_schema: bool = False
+    # Peran yang boleh MELIHAT data investor (ekuitas, dividen, DSCR). Tambahkan "viewer" bila
+    # manajemen memakai peran Viewer dan perlu melihatnya.
+    investor_view_roles: str = "admin,portfolio_manager"
     login_max_failures: int = 5
     login_lockout_minutes: int = 15
 
@@ -41,6 +44,10 @@ class Settings(BaseSettings):
             len(self.secret_key) < 32 or self.secret_key.startswith("ganti-")
         ):
             raise RuntimeError("SECRET_KEY bawaan atau terlalu pendek. Isi SECRET_KEY acak minimal 32 karakter.")
+        if self.environment.lower() == "production" and self.seed_on_startup and (
+            self.seed_user_password == "PlnNR#2026" or self.seed_user_password.startswith("ganti-")
+        ):
+            raise RuntimeError("SEED_USER_PASSWORD masih nilai contoh. Ganti, atau set SEED_ON_STARTUP=false.")
 
     @property
     def cors_origin_list(self) -> list[str]:
