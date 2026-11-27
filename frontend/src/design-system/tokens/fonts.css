@@ -1,0 +1,5 @@
+/* Brand typeface is Myriad Pro (Adobe) — not licensed for web delivery. PT Sans is the
+   design system's approved substitute. In this app the PT Sans stylesheet is loaded with
+   a <link> in src/app/layout.tsx (instead of the CSS @import the design system ships),
+   because a remote @import cannot sit inside a bundled stylesheet. Values are unchanged. */
+:root{--font-sans:"PT Sans","Myriad Pro","Segoe UI",Helvetica,Arial,sans-serif;--font-display:"PT Sans","Myriad Pro","Segoe UI",Helvetica,Arial,sans-serif;--font-mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}

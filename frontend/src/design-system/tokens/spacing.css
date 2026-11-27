@@ -1,0 +1,22 @@
+:root{
+--space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;--space-5:24px;--space-6:32px;
+--space-7:40px;--space-8:48px;--space-9:64px;--space-10:80px;--space-11:96px;--space-12:128px;
+
+/* Slide geometry — the source deck is 16:9; every layout below is expressed for 1280x720 */
+--slide-w:1280px;
+--slide-h:720px;
+--slide-pad-x:94px;   /* left type margin of every title */
+--slide-pad-y:44px;   /* top edge of the title block */
+--slide-gutter:48px;  /* column gap in 2-up and 4-up layouts */
+--slide-footer-y:32px;/* baseline zone of www.ptplnnr.com */
+--logo-w:290px;       /* locked wordmark width in the slide header */
+--wave-edge-w:78px;   /* right-edge wave band */
+--wave-foot-h:62px;   /* bottom wave band */
+
+/* Content rhythm */
+--stack-tight:12px;
+--stack:20px;
+--stack-loose:32px;
+--measure:46ch; /* @kind other */       /* two-column body measure in the source */
+--measure-wide:74ch; /* @kind other */  /* single full-width paragraph block */
+}

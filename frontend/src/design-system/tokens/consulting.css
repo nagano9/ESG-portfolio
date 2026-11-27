@@ -1,0 +1,50 @@
+/* Answer-first (consulting-method) layer.
+   Method borrowed from the answer-first consulting deck; every value below is a
+   PLN NR colour. Rule of one: a white slide's signal is cyan, a navy slide's
+   signal is yellow — never both on the same slide. */
+:root{
+--signal:#00ADEF;              /* the series / number / border that proves the title */
+--signal-ink:#0081B5;          /* signal used as type on white, for contrast */
+--signal-tint:#E6F7FE;         /* recommended-quadrant fill, highlighted table row */
+--signal-dark:#FFF100;         /* the signal on navy and blue slides */
+--context-1:#00507C;           /* first context series */
+--context-2:#BFD3DE;           /* second context series / neutral segment */
+--context-3:#7FA7BD;
+--delta-up:#00A2BA;            /* teal — improving */
+--delta-down:#00507C;          /* navy — declining (red is logo-only in this system) */
+
+--fs-action:30px;              /* action title: a full sentence, two lines max */
+--fs-action-sm:26px;
+--fs-eyebrow:11px;
+--fs-stat:24px;                /* the key stat inside a so-what callout */
+--fs-kicker:44px;
+--fs-source:10px;
+--fs-unit:12px;                /* unit-and-denominator lockup */
+
+--type-action:var(--fw-bold) var(--fs-action)/1.26 var(--font-display); /* @kind font */
+--type-eyebrow:var(--fw-semibold) var(--fs-eyebrow)/1.2 var(--font-sans); /* @kind font */
+--type-source:var(--fw-regular) var(--fs-source)/1.5 var(--font-sans); /* @kind font */
+--ls-eyebrow:0.16em; /* @kind other */
+--num-tabular:"tnum" 1,"lnum" 1; /* @kind other */
+
+--rule-title-lead:120px;       /* energy-gradient lead-in on the action-title rule */
+--rule-table:2px solid var(--navy);
+--bar-h:22px;
+--callout-border:4px solid var(--signal);
+
+/* Risk-heatmap ramp. Severity is expressed as navy density, not as red — this system
+   has no approved warning colour. See readme → "Still open". */
+--risk-1:#F1F6FA; /* @kind color */
+--risk-2:#D6E5EE; /* @kind color */
+--risk-3:#9FBFD2; /* @kind color */
+--risk-4:#00507C; /* @kind color */
+--track:#EDF3F7; /* @kind color */
+--connector:#BFD3DE; /* @kind color */
+
+/* Governance status scale. Three steps only, and no red — a BUMN traffic light
+   without red forces the glyph to carry the meaning, which is a feature. */
+--status-ok:#00A2BA; /* @kind color */
+--status-watch:#7FA7BD; /* @kind color */
+--status-act:#00507C; /* @kind color */
+--lane:#F7FAFC; /* @kind color */
+}

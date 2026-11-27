@@ -1,0 +1,54 @@
+/* Values sampled pixel-for-pixel from Template Presentasi PLNNR.pdf */
+:root{
+/* --- Brand core --- */
+--navy:#00507C;          /* headings, statement slides, primary dark */
+--pln-blue:#009EE2;      /* the PLN wordmark blue */
+--cyan:#00ADEF;          /* lightest blue of the energy ramp */
+--sky:#0098D3;
+--azure:#0087BE;
+--deep:#005F89;
+--teal:#00A2BA;
+--teal-dark:#0095B3;     /* "Nusantara Renewables" sub-wordmark */
+--green:#94DA63;
+--lime:#B9DE41;
+--yellow:#FFEC00;        /* logo plate */
+--yellow-bright:#FFF100; /* accent shapes, step hexes */
+--red:#E20613;           /* logo bolt ONLY — never UI */
+
+/* --- Neutrals --- */
+--white:#FFFFFF;
+--paper:#F1F6FA;         /* faint blue-grey surface */
+--line:#DFDFDF;
+--navy-25:#BFD3DE;
+--navy-50:#7FA7BD;
+--navy-75:#407C9D;
+--ink:#00507C;           /* body copy on light is navy, never black */
+--ink-soft:#3A6E8C;
+
+/* --- Semantic aliases --- */
+--text-heading:var(--navy);
+--text-body:var(--navy);
+--text-muted:var(--navy-75);
+--text-on-dark:var(--white);
+--text-on-dark-muted:var(--navy-25);
+--text-link:var(--pln-blue);
+--text-link-hover:var(--navy);
+--surface-page:var(--white);
+--surface-card:var(--white);
+--surface-subtle:var(--paper);
+--surface-dark:var(--navy);
+--surface-accent:var(--yellow-bright);
+--border-subtle:var(--line);
+--border-strong:var(--navy-25);
+--focus-ring:var(--cyan);
+
+/* --- Signature gradients --- */
+/* the "energy transition" ramp: yellow (sun) → lime → teal → cyan → deep blue */
+--gradient-energy:linear-gradient(90deg,#FFF100 0%,#B9DE41 22%,#00A2BA 52%,#00ADEF 76%,#005F89 100%); /* @kind color */
+--gradient-energy-v:linear-gradient(180deg,#00BCC0 0%,#36C6B9 12%,#68D18C 34%,#94DA63 50%,#BAE240 66%,#E0EA1C 84%,#FFF100 100%); /* @kind color */
+--gradient-blue:linear-gradient(90deg,#00ADEF 0%,#0087BE 55%,#005F89 100%); /* @kind color */
+--gradient-blue-v:linear-gradient(180deg,#00ADEF 0%,#0087BE 60%,#005F89 100%); /* @kind color */
+--gradient-chevron:linear-gradient(90deg,#C4E137 0%,#AEDB4B 20%,#7BCD7B 60%,#50C3A0 100%); /* @kind color */
+--gradient-navy:linear-gradient(160deg,#00618F 0%,#00507C 60%,#004367 100%); /* @kind color */
+--gradient-cover:linear-gradient(45deg,#009FDC 0%,#0073A3 50%,#00567E 100%); /* @kind color */
+}
