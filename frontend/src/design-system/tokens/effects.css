@@ -1,0 +1,32 @@
+/* The source deck is flat: no drop shadows, no rounded cards, no strokes.
+   Depth comes from gradient bands and photographic curves. These tokens keep
+   that discipline — the only radii in the system are the hexagon and the pill. */
+:root{
+--radius-none:0;
+--radius-sm:2px;
+--radius-pill:999px;
+--radius-plate:0;              /* the yellow logo plate is a hard square */
+
+--shadow-none:none;
+--shadow-lift:0 2px 10px rgba(0,80,124,.14);   /* screen-UI only, never on slides */
+--shadow-panel:0 8px 32px rgba(0,80,124,.18);
+
+--hex-clip:polygon(50% 0%,100% 25%,100% 75%,50% 100%,0% 75%,0% 25%); /* @kind other */
+--chevron-clip:polygon(0 0,100% 50%,0 100%); /* @kind other */
+--curve-cover:ellipse 78% 128% at 118% 6%; /* @kind other */     /* the cover photo sweep */
+
+--rule-thin:1px solid var(--border-subtle); /* @kind other */
+--rule-brand:3px solid var(--yellow-bright); /* @kind other */
+
+--dur-fast:120ms; /* @kind other */
+--dur:220ms; /* @kind other */
+--dur-slide:420ms; /* @kind other */
+--ease:cubic-bezier(.4,0,.2,1); /* @kind other */
+--ease-out:cubic-bezier(0,0,.2,1); /* @kind other */
+
+--hover-dim:.86; /* @kind other */               /* interactive elements dim, they do not move */
+--press-dim:.72; /* @kind other */
+--overlay-navy:rgba(0,80,124,.72); /* @kind color */
+--overlay-scrim:linear-gradient(180deg,rgba(0,80,124,0) 0%,rgba(0,80,124,.65) 100%); /* @kind color */
+--blur-panel:blur(8px); /* @kind other */
+}

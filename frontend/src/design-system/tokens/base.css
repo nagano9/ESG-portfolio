@@ -1,0 +1,10 @@
+/* Minimal global resets shipped with the system. No component styling lives here. */
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;font:var(--type-body);color:var(--text-body);background:var(--surface-page);-webkit-font-smoothing:antialiased;text-wrap:pretty}
+h1,h2,h3,h4,p,ul,ol{margin:0}
+ul,ol{padding-left:1.35em}
+a{color:var(--text-link);text-decoration:none}
+a:hover{color:var(--text-link-hover);text-decoration:underline}
+strong{font-weight:var(--fw-bold)}
+img{display:block;max-width:100%}
+:focus-visible{outline:2px solid var(--focus-ring);outline-offset:2px}
